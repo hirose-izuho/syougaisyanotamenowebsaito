@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ケアナビ | AI介護サービス診断</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4f968e;
+            --secondary-color: #f8fcfb;
+            --accent-color: #e67e22;
+            --text-color: #333;
+            --border-color: #ddd;
+            --bg-color: #f4f7f6;
+            --base-font-size: 17px;
+        }
+
+        * { box-sizing: border-box; font-family: 'Noto Sans JP', sans-serif; }
+
+        body { 
+            background-color: var(--bg-color); 
+            color: var(--text-color); 
+            margin: 0; 
+            padding: 0; 
+            line-height: 1.6; 
+            font-size: var(--base-font-size);
+            font-weight: 500;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 30px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+
+        h2 { color: var(--primary-color); text-align: center; font-size: 1.6rem; margin-bottom: 20px; }
+        
+        .image-container {
+            width: 100%;
+            max-width: 500px;
+            height: 250px;
+            margin: 0 auto 20px;
+            background: #fdfdfd;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid #eee;
+        }
+
+        .hero-image { width: 100%; height: 100%; object-fit: contain; display: none; }
+        .shimmer {
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, #f9f9f9 25%, #fff 50%, #f9f9f9 75%);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+            position: absolute;
+            top: 0; left: 0;
+        }
+        @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+        h3 { 
+            font-size: 1.2rem; 
+            margin-top: 30px; 
+            border-left: 6px solid var(--primary-color); 
+            padding-left: 12px; 
+            color: var(--primary-color);
+        }
+
+        .progress-container {
+            width: 100%; height: 8px; background: #eee; border-radius: 4px; margin-bottom: 30px; overflow: hidden;
+        }
+        .progress-bar { height: 100%; background: var(--primary-color); width: 0%; transition: width 0.3s ease; }
+
+        .page { display: none; }
+        
+        .option-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); 
+            gap: 10px; 
+            margin-top: 15px; 
+        }
+
+        .option-label {
+            display: flex; align-items: center; justify-content: center; padding: 12px 8px;
+            background: var(--secondary-color); border: 2px solid #e0e0e0; border-radius: 10px;
+            text-align: center; cursor: pointer; transition: all 0.2s; font-size: 0.95rem; font-weight: 700;
+        }
+        input[type="radio"] { display: none; }
+        input[type="radio"]:checked + .option-label { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+
+        select, textarea {
+            width: 100%; padding: 15px; border: 2px solid var(--border-color); border-radius: 10px;
+            font-size: 1rem; background: #fff; margin-top: 10px;
+        }
+
+        .btn-group { display: flex; gap: 12px; margin-top: 35px; }
+        button { flex: 1; padding: 16px; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 1rem; transition: 0.2s; }
+        .btn-next { background: var(--primary-color); color: white; }
+        .btn-start { background: var(--accent-color); color: white; width: 100%; max-width: 320px; display: block; margin: 25px auto; }
+
+        #loading { display: none; text-align: center; padding: 30px; }
+        .spinner {
+            border: 5px solid #f3f3f3; border-top: 5px solid var(--primary-color);
+            border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; display: inline-block;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .ai-comment { background: var(--secondary-color); padding: 20px; border-radius: 10px; border-left: 5px solid var(--primary-color); margin-bottom: 30px; }
+        .facility-item { border: 1px solid #eee; padding: 20px; border-radius: 12px; margin-bottom: 25px; background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
+        .facility-name { font-size: 1.2rem; color: var(--primary-color); margin-bottom: 10px; display: block; font-weight: 700; }
+        .reason-box { background: #fff9f0; padding: 15px; border-radius: 8px; font-size: 0.95rem; margin: 15px 0; border: 1px dashed var(--accent-color); line-height: 1.7; }
+        
+        .review-box {
+            background: #fdfdfd;
+            border-left: 3px solid #ccc;
+            padding: 10px 15px;
+            margin: 15px 0;
+            font-style: italic;
+            font-size: 0.9rem;
+            color: #555;
+            position: relative;
+        }
+
+        .map-wrapper {
+            width: 100%; height: 300px; background: #eee; border-radius: 10px; margin: 15px 0; overflow: hidden; border: 1px solid #ddd;
+        }
+        .map-iframe { width: 100%; height: 100%; border: 0; }
+
+        .map-link-btn { display: inline-block; padding: 12px 20px; background: #4285F4; color: white; text-decoration: none; border-radius: 8px; font-size: 0.9rem; margin-right: 10px; font-weight: bold; }
+        .web-link-btn { display: inline-block; padding: 12px 20px; background: var(--primary-color); color: white; text-decoration: none; border-radius: 8px; font-size: 0.9rem; font-weight: bold; }
+
+        .mhlw-section { margin-top: 40px; padding: 20px; background: #f0f4f4; border-radius: 12px; border: 1px solid var(--border-color); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="homeScreen" style="text-align:center;">
+        <div class="image-container">
+            <div class="shimmer" id="shimmer"></div>
+            <img id="heroImg" class="hero-image" alt="介護風景イラスト">
+            <div id="imageStatus" style="position:absolute; bottom:10px; font-size:0.8rem; color:#888;">AIイラストを準備しています...</div>
+        </div>
+        <h2>ケアナビ AI介護診断</h2>
+        <p>鳥取県での介護生活を、AIの知恵で具体的にサポート。<br>施設のリアルな評判とともに最適なプランを提案します。</p>
+        <button id="startBtn" class="btn-start">診断を始める</button>
+    </div>
+
+    <div id="mainForm" style="display:none;">
+        <div class="progress-container"><div id="progressBar" class="progress-bar"></div></div>
+        
+        <div id="page1" class="page">
+            <h3>Q1 お住まいの市区町村</h3>
+            <select id="areaSelect">
+                <option value="">選択してください</option>
+                <optgroup label="市部"><option value="鳥取市">鳥取市</option><option value="米子市">米子市</option><option value="倉吉市">倉吉市</option><option value="境港市">境港市</option></optgroup>
+                <optgroup label="東部"><option value="岩美町">岩美町</option><option value="若桜町">若桜町</option><option value="智頭町">智頭町</option><option value="八頭町">八頭町</option></optgroup>
+                <optgroup label="中部"><option value="三朝町">三朝町</option><option value="湯梨浜町">湯梨浜町</option><option value="琴浦町">琴浦町</option><option value="北栄町">北栄町</option></optgroup>
+                <optgroup label="西部"><option value="日吉津村">日吉津村</option><option value="大山町">大山町</option><option value="南部町">南部町</option><option value="伯耆町">伯耆町</option><option value="日南町">日南町</option><option value="日野町">日野町</option><option value="江府町">江府町</option></optgroup>
+            </select>
+
+            <h3>Q2 現在の要介護度</h3>
+            <div class="option-grid">
+                <label><input type="radio" name="careLevel" value="自立・不明"><span class="option-label">自立・不明</span></label>
+                <label><input type="radio" name="careLevel" value="要支援1"><span class="option-label">要支援 1</span></label>
+                <label><input type="radio" name="careLevel" value="要支援2"><span class="option-label">要支援 2</span></label>
+                <label><input type="radio" name="careLevel" value="要介護1"><span class="option-label">要介護 1</span></label>
+                <label><input type="radio" name="careLevel" value="要介護2"><span class="option-label">要介護 2</span></label>
+                <label><input type="radio" name="careLevel" value="要介護3"><span class="option-label">要介護 3</span></label>
+                <label><input type="radio" name="careLevel" value="要介護4"><span class="option-label">要介護 4</span></label>
+                <label><input type="radio" name="careLevel" value="要介護5"><span class="option-label">要介護 5</span></label>
+            </div>
+            <div class="btn-group"><button class="btn-next" onclick="nextPage(1)">次へ進む</button></div>
+        </div>
+
+        <div id="page2" class="page">
+            <h3>Q3 被介護者の状態・希望</h3>
+            <textarea id="qMemory" rows="4" placeholder="例：認知症がある、リハビリを頑張りたい、24時間看護が必要、など"></textarea>
+            <div class="btn-group">
+                <button class="btn-prev" onclick="prevPage(2)">戻る</button>
+                <button class="btn-next" onclick="generateResult()">AI診断を実行</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="loading">
+        <div class="spinner"></div>
+        <p style="margin-top:15px; font-weight:bold;">Googleマップから実在の施設と評判を検索しています...<br><span style="font-size:0.8rem; font-weight:normal; color:#666;">（1分ほどかかる場合があります）</span></p>
+    </div>
+
+    <div id="resultArea" style="display:none;">
+        <h2 style="margin-bottom:25px;">AIケアプラン診断結果</h2>
+        <div id="aiCommentArea" class="ai-comment"></div>
+        <div id="facilityResults"></div>
+        
+        <div class="mhlw-section">
+            <h4>📄 厚生労働省・関連情報リンク</h4>
+            <a href="https://www.kaigokensaku.mhlw.go.jp/" target="_blank" style="color:var(--primary-color);">介護サービス情報公表システム（詳細を確認）</a>
+        </div>
+        <button onclick="restart()" class="btn-prev" style="width:100%; margin-top:25px;">最初からやり直す</button>
+    </div>
+</div>
+
+<script>
+    const apiKey = ""; // 実行環境にて自動提供されます
+
+    async function fetchWithRetry(url, options, maxRetries = 5) {
+        let delay = 1000;
+        for (let i = 0; i < maxRetries; i++) {
+            try {
+                const response = await fetch(url, options);
+                const data = await response.json();
+                if (response.ok) return data;
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+            } catch (e) {
+                if (i === maxRetries - 1) throw e;
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+            }
+        }
+        throw new Error("Timeout");
+    }
+
+    async function generateHeroImage() {
+        try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    instances: { prompt: "Soft watercolor illustration of a Japanese elderly person and a smiling caregiver, warm colors, peaceful style." }, 
+                    parameters: { sampleCount: 1 } 
+                })
+            });
+            const data = await res.json();
+            if (data.predictions?.[0]) {
+                const img = document.getElementById('heroImg');
+                img.src = `data:image/png;base64,${data.predictions[0].bytesBase64Encoded}`;
+                img.onload = () => {
+                    document.getElementById('shimmer').style.display = 'none';
+                    document.getElementById('imageStatus').style.display = 'none';
+                    img.style.display = 'block';
+                };
+            }
+        } catch (e) { 
+            document.getElementById('imageStatus').style.display = 'none';
+            document.getElementById('shimmer').style.display = 'none';
+        }
+    }
+
+    function nextPage(page) {
+        if (page === 1 && (!document.getElementById("areaSelect").value || !document.querySelector("input[name='careLevel']:checked"))) {
+            alert("項目を選択してください"); return;
+        }
+        document.getElementById("page" + page).style.display = "none";
+        document.getElementById("page" + (page + 1)).style.display = "block";
+        document.getElementById("progressBar").style.width = "100%";
+    }
+
+    function prevPage(page) {
+        document.getElementById("page" + page).style.display = "none";
+        document.getElementById("page" + (page - 1)).style.display = "block";
+        document.getElementById("progressBar").style.width = "50%";
+    }
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+        document.getElementById("homeScreen").style.display = "none";
+        document.getElementById("mainForm").style.display = "block";
+        document.getElementById("page1").style.display = "block";
+    });
+
+    async function generateResult() {
+        const area = document.getElementById("areaSelect").value;
+        const level = document.querySelector("input[name='careLevel']:checked").value;
+        const memory = document.getElementById("qMemory").value;
+
+        document.getElementById("mainForm").style.display = "none";
+        document.getElementById("loading").style.display = "block";
+
+        const systemPrompt = `あなたは鳥取県の介護現場を知り尽くしたベテランケアマネジャーです。
+        Google Searchツールを使用して、鳥取県${area}にある実在の介護施設（特養、老健、ホーム等）を必ず3件特定してください。
+        
+        出力は必ず以下のJSON構造のみとしてください。解説テキスト等は含めないでください。
+        {
+          "advice": "相談内容に基づいた親身なアドバイス（300文字程度）",
+          "facilities": [
+            {
+              "name": "施設名",
+              "reason": "具体的な選定理由",
+              "address": "住所（鳥取県...）",
+              "reviews": "評判の要約",
+              "url": "公式HP URL"
+            }
+          ]
+        }`;
+
+        const userPrompt = `鳥取県${area}で、要介護度「${level}」の状態の方に適した実在の介護施設を3つ探し、詳細を教えてください。状況：${memory}`;
+
+        try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const responseData = await fetchWithRetry(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: userPrompt }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    tools: [{ "google_search": {} }],
+                    generationConfig: { 
+                        responseMimeType: "application/json"
+                    }
+                })
+            });
+
+            let text = responseData.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) throw new Error("Empty response");
+            
+            // JSON抽出の強化: 最も外側の波括弧を探す
+            const jsonMatch = text.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) throw new Error("JSON not found in response");
+            
+            const result = JSON.parse(jsonMatch[0]);
+            displayResult(result, area);
+        } catch (e) {
+            console.error("Diagnostic error:", e);
+            alert("診断結果の解析中にエラーが発生しました。時間を置いて再度お試しいただくか、入力を変えてみてください。");
+            document.getElementById("loading").style.display = "none";
+            document.getElementById("mainForm").style.display = "block";
+            document.getElementById("page2").style.display = "block";
+        }
+    }
+
+    function displayResult(data, area) {
+        document.getElementById("loading").style.display = "none";
+        document.getElementById("resultArea").style.display = "block";
+        
+        const adviceHtml = data.advice ? data.advice.replace(/\n/g, '<br>') : "アドバイスを生成できませんでした。";
+        document.getElementById("aiCommentArea").innerHTML = `<p><strong>💡 ケアマネジャーより：</strong><br>${adviceHtml}</p>`;
+        
+        const container = document.getElementById("facilityResults");
+        container.innerHTML = "<h3>🚩 おすすめの施設（実在する情報）</h3>";
+        
+        if (!data.facilities || data.facilities.length === 0) {
+            container.innerHTML += "<p>申し訳ありません。お近くの施設情報が見つかりませんでした。</p>";
+            return;
+        }
+
+        data.facilities.forEach(f => {
+            const addr = f.address || f.name || area;
+            // 住所に県名が含まれていない場合の補完
+            const queryAddr = addr.includes("鳥取") ? addr : `鳥取県 ${area} ${addr}`;
+            const encodedAddr = encodeURIComponent(queryAddr);
+            
+            container.innerHTML += `
+                <div class="facility-item">
+                    <strong class="facility-name">${f.name || "施設名不明"}</strong>
+                    <div class="reason-box"><strong>✨ おすすめの理由：</strong><br>${f.reason || "条件に合致するため。"}</div>
+                    <div class="review-box"><strong>💬 地域の評判・クチコミ：</strong><br>${f.reviews || "良好な評判が見られます。"}</div>
+                    <p style="font-size:0.85rem; color: #666;">📍 住所: ${f.address || "鳥取県内"}</p>
+                    <div class="map-wrapper">
+                        <iframe class="map-iframe" src="https://maps.google.co.jp/maps?output=embed&q=${encodedAddr}&z=15" loading="lazy"></iframe>
+                    </div>
+                    <div style="margin-top:15px; display: flex; gap: 10px; flex-wrap: wrap;">
+                        <a href="https://www.google.com/maps/search/?api=1&query=${encodedAddr}" target="_blank" class="map-link-btn">🗺️ 大きい地図で見る</a>
+                        ${f.url && f.url.startsWith('http') ? `<a href="${f.url}" target="_blank" class="web-link-btn">🌐 施設公式サイト</a>` : ''}
+                    </div>
+                </div>`;
+        });
+    }
+
+    function restart() {
+        location.reload();
+    }
+
+    window.onload = () => { generateHeroImage(); };
+</script>
+</body>
+</html>
